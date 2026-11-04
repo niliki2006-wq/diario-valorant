@@ -1,0 +1,540 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diario de Valorant</title>
+<!-- diario-valorant-app -->
+<meta name="app-version" content="5">
+<script>
+/* Actualizador: busca una versión nueva en GitHub Pages y la guarda en el móvil.
+   La app sigue en el mismo origen, así que partidas y clips no se tocan. */
+(function(){
+  var CUR=5, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
+  if(!window.Android||!window.Android.saveUpdate)return;
+  setTimeout(function(){
+    fetch(SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(t){
+      if(!t)return;
+      var m=t.match(/<meta name="app-version" content="(\d+)">/);
+      if(!m||+m[1]<=CUR||t.indexOf("<!-- diario-valorant-app -->")<0||t.indexOf("</html>")<0||t.indexOf("Android.saveUpdate")<0)return;
+      if(window.Android.saveUpdate(t)){window.__updateReady=+m[1];document.dispatchEvent(new Event("app-update"))}
+    }).catch(function(){});
+  },1500);
+})();
+</script>
+<meta name="theme-color" content="#1c1418">
+<style>
+@font-face{font-family:"Chakra Petch";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+body{margin:0}
+/* Layout: app shell — cabecera fija, pantalla con scroll, barra de pestañas abajo (Resumen / Nueva / Historial) */
+:root{
+  --bg:#f1eeee; --surface:#ffffff; --fg:#1a1517; --muted:#6b5f63; --line:#ddd3d5;
+  --accent:#d93b48; --win:#1d8f6a; --loss:#d93b48; --draw:#8b7d3a; --hud:#1c1418; --hudfg:#f6ecee; --onfill:#ffffff;
+  --display:"Chakra Petch","Arial Narrow",sans-serif; --body:"Barlow",system-ui,sans-serif;
+  --tabh:64px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f0b0d; --surface:#181215; --fg:#f0e8ea; --muted:#a3959a; --line:#2c2226;
+  --accent:#ff5966; --win:#3fd1a0; --loss:#ff5966; --draw:#d6c26a; --hud:#1f161a; --hudfg:#f6ecee; --onfill:#120c0e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f0b0d; --surface:#181215; --fg:#f0e8ea; --muted:#a3959a; --line:#2c2226;
+  --accent:#ff5966; --win:#3fd1a0; --loss:#ff5966; --draw:#d6c26a; --hud:#1f161a; --hudfg:#f6ecee; --onfill:#120c0e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hud)}
+
+.appbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--hud);color:var(--hudfg);
+  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.appbar h1{font:700 18px var(--display);letter-spacing:.14em;text-transform:uppercase;margin:0}
+.appbar .who{font:600 11px var(--display);letter-spacing:.2em;text-transform:uppercase;opacity:.6}
+.appbar .mini{font:700 15px var(--display);font-variant-numeric:tabular-nums}
+.mini .w{color:var(--win)} .mini .l{color:var(--loss)}
+
+main{max-width:560px;margin:0 auto;padding-block:16px calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 24px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.screen{display:grid;gap:16px}
+h2{font:700 13px var(--display);letter-spacing:.16em;text-transform:uppercase;margin:0;color:var(--muted)}
+
+/* Resumen */
+.hud{background:var(--hud);color:var(--hudfg);padding:18px;display:grid;gap:14px;
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.hud .top{display:flex;justify-content:space-between;gap:10px}
+.tag{font:600 11px var(--display);letter-spacing:.2em;text-transform:uppercase;opacity:.65}
+.record{font:700 clamp(52px,17vw,76px)/1 var(--display);font-variant-numeric:tabular-nums}
+.record .w{color:var(--win)} .record .l{color:var(--loss)} .record .sep{opacity:.35;margin:0 .12em}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.kpi{display:grid;gap:2px;border-left:2px solid var(--accent);padding-left:8px;min-width:0}
+.kpi b{font:700 20px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{font-size:12px;opacity:.7}
+.streak{display:flex;gap:4px;flex-wrap:wrap}
+.streak i{width:22px;height:22px;display:grid;place-items:center;font:700 11px var(--display);font-style:normal;color:var(--onfill)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:80px 1fr 64px;gap:10px;align-items:center;font-size:14px}
+.bar .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;background:var(--win);border-radius:4px}
+.bar .v{text-align:right;font:600 13px var(--display);font-variant-numeric:tabular-nums;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;margin:0;line-height:1.45}
+.cta{font:700 16px var(--display);letter-spacing:.12em;text-transform:uppercase;border:0;padding:15px;color:var(--onfill);background:var(--accent);cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));width:100%}
+
+/* Nueva partida */
+.field{display:grid;gap:6px;min-width:0}
+.field>label,.lbl{font:600 12px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+input,textarea{font:500 16px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+textarea{min-height:80px;resize:vertical;line-height:1.45}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.step{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{height:52px;border:0;background:none;color:var(--fg);font:700 22px var(--display);cursor:pointer}
+.step button:active{background:var(--bg)}
+.step input{border:0;border-radius:0;text-align:center;font:700 26px var(--display);font-variant-numeric:tabular-nums;padding:0;background:none;min-width:0}
+.score .vs{font:700 18px var(--display);color:var(--muted)}
+.score .side{display:grid;gap:4px;text-align:center}
+.score .side small{font:600 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.kda{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kda .step{grid-template-columns:32px 1fr 32px}
+.kda .step button{height:46px;font-size:18px}
+.kda .step input{font-size:20px}
+.kda .side{display:grid;gap:4px;text-align:center}
+.kda .side small{font:600 11px var(--display);letter-spacing:.14em;color:var(--muted)}
+.good>label{color:var(--win)} .bad>label{color:var(--loss)}
+.savebar{position:sticky;bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 10px);z-index:3}
+.save{font:700 17px var(--display);letter-spacing:.12em;text-transform:uppercase;border:0;padding:16px;color:var(--onfill);cursor:pointer;width:100%;background:var(--win);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));transition:background .2s;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+/* Historial */
+.filters{display:flex;gap:6px}
+.list{display:grid;gap:8px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px;cursor:pointer;min-height:60px}
+summary::-webkit-details-marker{display:none}
+.res{font:700 13px var(--display);color:var(--onfill);width:30px;height:30px;display:grid;place-items:center}
+.sum-main{display:grid;gap:2px;min-width:0}
+.sum-main b{font:700 17px var(--display);font-variant-numeric:tabular-nums}
+.sum-main span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum-date{font-size:12px;color:var(--muted);text-align:right}
+.body{padding:0 12px 12px;display:grid;gap:10px}
+.body h3{font:700 12px var(--display);letter-spacing:.12em;text-transform:uppercase;margin:0 0 2px}
+.body .g h3{color:var(--win)} .body .b h3{color:var(--loss)}
+.body p{margin:0;white-space:pre-wrap;line-height:1.45}
+.del{justify-self:start;background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+.del.confirm{color:var(--onfill);background:var(--loss);border-color:var(--loss)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.shr{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:var(--onfill);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:600 13px var(--body)}
+.shr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.shr:disabled{opacity:.6}
+.updbar{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);z-index:9;
+  background:var(--hud);color:var(--hudfg);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:536px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.updbar span{font:600 14px var(--body);line-height:1.35}
+.updbar button{flex:none;border:0;border-radius:8px;padding:9px 14px;background:var(--accent);color:var(--onfill);font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+
+/* Barra de pestañas */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.tabs nav{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabh)}
+
+/* Clips */
+.up{display:grid;gap:12px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;display:grid;gap:6px;cursor:pointer;background:var(--surface)}
+.drop.over{border-color:var(--accent);background:var(--bg)}
+.drop b{font:700 15px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.drop span{font-size:13px;color:var(--muted)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font:600 11px var(--display);letter-spacing:.16em;text-transform:uppercase}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.upbtn{font:700 15px var(--display);letter-spacing:.12em;text-transform:uppercase;border:0;padding:14px;color:var(--onfill);background:var(--accent);cursor:pointer;width:100%;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.upbtn:disabled{opacity:.55;cursor:default}
+.msg{font-size:13px;color:var(--muted);margin:0;line-height:1.4}
+.msg.err{color:var(--loss)}
+.clips{display:grid;gap:12px}
+.clip{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.clip video{width:100%;max-width:100%;aspect-ratio:16/9;background:#000;display:block}
+.clip .lk{display:flex;align-items:center;gap:10px;padding:16px 12px;background:var(--hud);color:var(--hudfg);text-decoration:none;font:600 14px var(--body);min-width:0}
+.clip .lk svg{flex:none;width:28px;height:28px;fill:var(--accent)}
+.clip .lk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .meta{padding:10px 12px 12px;display:grid;gap:4px}
+.clip .meta b{font:700 16px var(--display);letter-spacing:.04em}
+.clip .meta small{font-size:12px;color:var(--muted)}
+.clip .meta p{margin:2px 0 0;line-height:1.45;white-space:pre-wrap}
+.clip .acts{margin-top:6px}
+.tab{border:0;background:none;color:var(--muted);display:grid;place-items:center;align-content:center;gap:3px;cursor:pointer;font:600 11px var(--display);letter-spacing:.12em;text-transform:uppercase}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent)}
+.tab.plus .dot{width:46px;height:34px;display:grid;place-items:center;background:var(--accent);color:var(--onfill);
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.tab.plus .dot svg{stroke-width:2.6}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 16px);z-index:8;
+  background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font:600 14px var(--body);max-width:calc(100% - 32px)}
+.status{font-size:12px;color:var(--muted);text-align:center}
+button:focus-visible,summary:focus-visible,.chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.save{transition:none}}
+</style>
+</head><body>
+<header class="appbar">
+  <div><div class="who">Niliki</div><h1>Diario Valorant</h1></div>
+  <div class="mini" aria-label="Victorias y derrotas"><span class="w" id="mW">0</span> – <span class="l" id="mL">0</span></div>
+</header>
+
+<main>
+  <!-- RESUMEN -->
+  <section class="screen" id="s-resumen">
+    <div class="hud">
+      <div class="top"><span class="tag">Balance</span><span class="tag" id="total">0 partidas</span></div>
+      <div class="record"><span class="w" id="wins">0</span><span class="sep">–</span><span class="l" id="losses">0</span></div>
+      <div class="kpis">
+        <div class="kpi"><b id="wr">—</b><span>Winrate</span></div>
+        <div class="kpi"><b id="kd">—</b><span>K/D medio</span></div>
+        <div class="kpi"><b id="topAgent">—</b><span>Agente más jugado</span></div>
+        <div class="kpi"><b id="topMap">—</b><span>Mejor mapa</span></div>
+      </div>
+    </div>
+    <div class="card"><h2>Últimas partidas</h2><div class="streak" id="streak"></div></div>
+    <div class="card"><h2>Winrate por mapa</h2><div class="bars" id="mapBars"></div></div>
+    <div class="card"><h2>Agentes</h2><div class="bars" id="agentBars"></div></div>
+    <button class="cta" data-go="nueva">+ Apuntar partida</button>
+    <div class="status" id="status">Cargando…</div>
+  </section>
+
+  <!-- NUEVA -->
+  <section class="screen" id="s-nueva" hidden>
+    <div class="field"><label for="agent">Agente</label>
+      <div class="chips" id="agentChips"></div>
+      <input id="agent" list="agents" placeholder="Jett, Sage…" autocomplete="off"></div>
+    <div class="field"><label for="map">Mapa</label>
+      <div class="chips" id="mapChips"></div>
+      <input id="map" list="maps" placeholder="Ascent, Bind…" autocomplete="off"></div>
+    <div class="field"><span class="lbl">Rondas</span>
+      <div class="score">
+        <div class="side"><div class="step"><button type="button" data-s="rMe" data-d="-1" aria-label="Restar ronda tuya">−</button><input id="rMe" type="number" min="0" inputmode="numeric" value="13" aria-label="Rondas de tu equipo"><button type="button" data-s="rMe" data-d="1" aria-label="Sumar ronda tuya">+</button></div><small>Tu equipo</small></div>
+        <span class="vs">–</span>
+        <div class="side"><div class="step"><button type="button" data-s="rEn" data-d="-1" aria-label="Restar ronda rival">−</button><input id="rEn" type="number" min="0" inputmode="numeric" value="0" aria-label="Rondas del rival"><button type="button" data-s="rEn" data-d="1" aria-label="Sumar ronda rival">+</button></div><small>Rival</small></div>
+      </div></div>
+    <div class="field"><span class="lbl">K / D / A</span>
+      <div class="kda">
+        <div class="side"><div class="step"><button type="button" data-s="k" data-d="-1" aria-label="Restar kill">−</button><input id="k" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Kills"><button type="button" data-s="k" data-d="1" aria-label="Sumar kill">+</button></div><small>KILLS</small></div>
+        <div class="side"><div class="step"><button type="button" data-s="d" data-d="-1" aria-label="Restar muerte">−</button><input id="d" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Muertes"><button type="button" data-s="d" data-d="1" aria-label="Sumar muerte">+</button></div><small>MUERTES</small></div>
+        <div class="side"><div class="step"><button type="button" data-s="a" data-d="-1" aria-label="Restar asistencia">−</button><input id="a" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Asistencias"><button type="button" data-s="a" data-d="1" aria-label="Sumar asistencia">+</button></div><small>ASIST.</small></div>
+      </div></div>
+    <div class="field good"><label for="good">Qué he hecho bien</label><textarea id="good" placeholder="Buenas rotaciones, clutch en la ronda 18…"></textarea></div>
+    <div class="field bad"><label for="bad">Qué he hecho mal</label><textarea id="bad" placeholder="Peekeo solo sin utilidad, olvido comprar escudo…"></textarea></div>
+    <div class="field"><label for="other">Otras notas</label><textarea id="other" placeholder="Con quién jugué, qué practicar la próxima vez…"></textarea></div>
+    <div class="savebar"><button class="save" id="save">Guardar · <span id="preview">Victoria</span></button></div>
+  </section>
+
+  <!-- CLIPS -->
+  <section class="screen" id="s-clips" hidden>
+    <div class="card up">
+      <h2>Añadir clip</h2>
+      <label class="drop" for="clipFile">
+        <b>Elige un vídeo</b>
+        <span id="dropTxt">De tu galería o tus archivos</span>
+        <input id="clipFile" type="file" accept="video/*">
+      </label>
+      <div class="or">o pega un enlace</div>
+      <input id="clipLink" type="url" placeholder="https://youtube.com/… o medal.tv/…" autocomplete="off">
+      <div class="field"><label for="clipTitle">Título</label><input id="clipTitle" placeholder="Ace con Clove en Bind" autocomplete="off"></div>
+      <div class="row2">
+        <div class="field"><label for="clipAgent">Agente</label><input id="clipAgent" list="agents" placeholder="Opcional" autocomplete="off"></div>
+        <div class="field"><label for="clipMap">Mapa</label><input id="clipMap" list="maps" placeholder="Opcional" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="clipNote">Nota</label><textarea id="clipNote" placeholder="Qué tiene de bueno este clip…"></textarea></div>
+      <button class="upbtn" id="clipSave">Guardar clip</button>
+      <p class="msg" id="clipMsg" hidden></p>
+    </div>
+    <div class="clips" id="clipList"></div>
+  </section>
+  <!-- HISTORIAL -->
+  <section class="screen" id="s-historial" hidden>
+    <div class="filters" role="group" aria-label="Filtrar">
+      <button class="chip" data-f="all" aria-pressed="true">Todas</button>
+      <button class="chip" data-f="win" aria-pressed="false">Victorias</button>
+      <button class="chip" data-f="loss" aria-pressed="false">Derrotas</button>
+      <button class="chip" data-f="draw" aria-pressed="false">Empates</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<div class="tabs"><nav aria-label="Secciones">
+  <button class="tab" data-go="resumen" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumen</button>
+  <button class="tab plus" data-go="nueva" aria-label="Nueva partida"><span class="dot"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Nueva</button>
+  <button class="tab" data-go="clips"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="1"/><path d="M16 10l5-3v10l-5-3"/></svg>Clips</button>
+  <button class="tab" data-go="historial"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Historial</button>
+</nav></div>
+<div class="toast" id="toast" hidden></div>
+<div class="updbar" id="updbar" hidden><span id="updTxt">Hay una versión nueva del diario.</span><button id="updBtn">Actualizar</button></div>
+
+<datalist id="agents">
+  <option>Astra</option><option>Breach</option><option>Brimstone</option><option>Chamber</option><option>Clove</option><option>Cypher</option><option>Deadlock</option><option>Fade</option><option>Gekko</option><option>Harbor</option><option>Iso</option><option>Jett</option><option>KAY/O</option><option>Killjoy</option><option>Neon</option><option>Omen</option><option>Phoenix</option><option>Raze</option><option>Reyna</option><option>Sage</option><option>Skye</option><option>Sova</option><option>Tejo</option><option>Vale</option><option>Viper</option><option>Vyse</option><option>Waylay</option><option>Yoru</option>
+</datalist>
+<datalist id="maps">
+  <option>Abyss</option><option>Ascent</option><option>Bind</option><option>Breeze</option><option>Corrode</option><option>Fracture</option><option>Haven</option><option>Icebox</option><option>Lotus</option><option>Pearl</option><option>Split</option><option>Sunset</option>
+</datalist>
+
+<script>
+const LBL={win:"V",loss:"D",draw:"E"}, TXT={win:"Victoria",loss:"Derrota",draw:"Empate"}, COL={win:"var(--win)",loss:"var(--loss)",draw:"var(--draw)"};
+const MAPS=[...document.querySelectorAll("#maps option")].map(o=>o.value);
+const AGENTS=[...document.querySelectorAll("#agents option")].map(o=>o.value);
+let games=[], db=null, filter="all";
+const $=id=>document.getElementById(id);
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function num(id){const v=parseInt($(id).value,10);return Number.isFinite(v)&&v>=0?Math.min(v,99):null}
+function resultOf(a,b){return a>b?"win":a<b?"loss":"draw"}
+function count(arr){const c={};arr.forEach(x=>{if(x)c[x]=(c[x]||0)+1});return c}
+function sorted(){return [...games].sort((a,b)=>b.at.localeCompare(a.at))}
+
+/* Navegación */
+const SCREENS=["resumen","nueva","clips","historial"];
+let current="resumen";
+function show(name){
+  if(!SCREENS.includes(name))name="resumen";
+  current=name;
+  SCREENS.forEach(s=>$("s-"+s).hidden=s!==name);
+  document.querySelectorAll(".tab").forEach(t=>{if(t.dataset.go===name)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current")});
+  window.scrollTo(0,0);
+}
+/* Cambiar de pestaña solo muestra esa pantalla: sin tocar el historial, que el visor de Claude vigila */
+function go(name){ if(name!==current) show(name); }
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+
+const SHARE_ICON='<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg>';
+const BRIDGE=window.Android||null;
+function shareText(t){
+  if(BRIDGE&&BRIDGE.shareText){BRIDGE.shareText(t);return}
+  if(navigator.share){navigator.share({text:t}).catch(()=>{});return}
+  try{navigator.clipboard.writeText(t).then(()=>toast("Copiado: pégalo donde quieras"),()=>toast("No se pudo compartir"))}catch(e){toast("No se pudo compartir")}
+}
+function gameText(g){
+  const head="🎯 "+TXT[g.result]+" "+g.rMe+"–"+g.rEn+(g.agent?" con "+g.agent:"")+(g.map?" en "+g.map:"");
+  const L=[head];
+  if(Number.isFinite(g.k))L.push("K/D/A: "+g.k+"/"+(g.d??"–")+"/"+(g.a??"–"));
+  if(g.good)L.push("✅ Bien: "+g.good);
+  if(g.bad)L.push("❌ Mal: "+g.bad);
+  if(g.other)L.push("📝 "+g.other);
+  L.push("— Diario Valorant");
+  return L.join("\n");
+}
+function clipText(c){return [c.title||"Clip de Valorant",[c.agent,c.map].filter(Boolean).join(" · "),c.note].filter(Boolean).join("\n")}
+const EXT={"video/webm":"webm","video/3gpp":"3gp","video/quicktime":"mov","video/x-matroska":"mkv"};
+function toB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
+async function shareClip(c,btn){
+  if(c.link){shareText(clipText(c)+"\n"+c.link);return}
+  let blob=null;try{blob=await vget(c.id)}catch(e){}
+  if(!blob){toast("Este vídeo ya no está guardado en el móvil.");return}
+  const type=blob.type||"video/mp4", name="clip-valorant."+(EXT[type]||"mp4");
+  if(!(BRIDGE&&BRIDGE.fileStart)){
+    try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:clipText(c)});return}}catch(e){}
+    toast("Compartir vídeos solo funciona en la app del móvil.");return;
+  }
+  btn.disabled=true;toast("Preparando el vídeo…");
+  try{
+    if(!BRIDGE.fileStart(name))throw 0;
+    const CH=3*256*1024;
+    for(let i=0;i<blob.size;i+=CH){if(!BRIDGE.fileChunk(await toB64(blob.slice(i,i+CH))))throw 0}
+    if(!BRIDGE.fileShare(type,clipText(c)))throw 0;
+  }catch(e){toast("No se pudo preparar el vídeo. Prueba otra vez.")}
+  finally{btn.disabled=false}
+}
+function showUpdate(){$("updTxt").textContent="Hay una versión nueva del diario. Tus partidas y clips se quedan.";$("updbar").hidden=false}
+document.addEventListener("app-update",showUpdate);
+if(window.__updateReady)showUpdate();
+$("updBtn").onclick=()=>location.reload();
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
+
+/* Barras */
+function bars(el,rows,emptyTxt){
+  el.innerHTML="";
+  if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent=emptyTxt;el.appendChild(p);return}
+  rows.forEach(r=>{
+    const row=document.createElement("div");row.className="bar";
+    const n=document.createElement("span");n.className="n";n.textContent=r.name;
+    const tr=document.createElement("div");tr.className="track";const f=document.createElement("div");f.className="fill";f.style.width=Math.max(r.pct,2)+"%";if(r.color)f.style.background=r.color;tr.appendChild(f);
+    const v=document.createElement("span");v.className="v";v.textContent=r.label;
+    row.append(n,tr,v);el.appendChild(row);
+  });
+}
+
+function render(){
+  const t=games.length,w=games.filter(g=>g.result==="win").length,l=games.filter(g=>g.result==="loss").length;
+  $("wins").textContent=$("mW").textContent=w;$("losses").textContent=$("mL").textContent=l;
+  $("total").textContent=t+(t===1?" partida":" partidas");
+  $("wr").textContent=t?Math.round(w/t*100)+"%":"—";
+  let K=0,D=0;games.forEach(g=>{if(Number.isFinite(g.k)&&Number.isFinite(g.d)){K+=g.k;D+=g.d}});
+  $("kd").textContent=D?(K/D).toFixed(2):K?K.toFixed(2):"—";
+  const ac=count(games.map(g=>g.agent));let ta=null;for(const k in ac)if(!ta||ac[k]>ac[ta])ta=k;$("topAgent").textContent=ta||"—";
+  const maps={};games.forEach(g=>{if(!g.map)return;maps[g.map]=maps[g.map]||{w:0,t:0};maps[g.map].t++;if(g.result==="win")maps[g.map].w++});
+  let bm=null;for(const m in maps){const r=maps[m].w/maps[m].t;if(!bm||r>maps[bm].w/maps[bm].t||(r===maps[bm].w/maps[bm].t&&maps[m].t>maps[bm].t))bm=m}
+  $("topMap").textContent=bm||"—";
+
+  // Racha
+  const st=$("streak");st.innerHTML="";
+  const last=sorted().slice(0,15);
+  if(!last.length){st.innerHTML='<p class="empty">Aquí verás tus últimas 15 partidas de un vistazo.</p>'}
+  last.forEach(g=>{const i=document.createElement("i");i.textContent=LBL[g.result];i.style.background=COL[g.result];i.title=TXT[g.result]+" "+g.rMe+"–"+g.rEn;st.appendChild(i)});
+
+  bars($("mapBars"),Object.entries(maps).sort((a,b)=>b[1].w/b[1].t-a[1].w/a[1].t||b[1].t-a[1].t).map(([m,v])=>({name:m,pct:v.w/v.t*100,label:Math.round(v.w/v.t*100)+"% · "+v.t,color:v.w/v.t>=.5?"var(--win)":"var(--loss)"})),"Apunta partidas con mapa para ver dónde ganas más.");
+  const maxA=Math.max(1,...Object.values(ac));
+  bars($("agentBars"),Object.entries(ac).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([a,c])=>({name:a,pct:c/maxA*100,label:c+(c===1?" partida":" part."),color:"var(--accent)"})),"Apunta partidas con agente para ver a quién juegas más.");
+
+  renderChips();renderList();
+}
+
+/* Chips de acceso rápido: tus agentes/mapas más usados primero */
+function chipRow(el,input,base,used){
+  const order=[...Object.entries(used).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),...base].filter((v,i,a)=>a.indexOf(v)===i).slice(0,10);
+  el.innerHTML="";
+  order.forEach(v=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=v;b.setAttribute("aria-pressed",input.value===v?"true":"false");
+    b.onclick=()=>{input.value=input.value===v?"":v;renderChips()};el.appendChild(b)});
+}
+function renderChips(){
+  chipRow($("agentChips"),$("agent"),["Jett","Reyna","Sage","Omen","Sova","Killjoy","Raze","Clove"],count(games.map(g=>g.agent)));
+  chipRow($("mapChips"),$("map"),MAPS,count(games.map(g=>g.map)));
+}
+$("agent").addEventListener("input",renderChips);$("map").addEventListener("input",renderChips);
+
+function renderList(){
+  const list=$("list");list.innerHTML="";
+  const rows=sorted().filter(g=>filter==="all"||g.result===filter);
+  if(!games.length){list.innerHTML='<p class="empty">Aún no hay partidas. Pulsa «+» abajo para apuntar la primera.</p>';return}
+  if(!rows.length){list.innerHTML='<p class="empty">No hay partidas con este filtro.</p>';return}
+  rows.forEach(g=>{
+    const det=document.createElement("details");
+    const s=document.createElement("summary");
+    const r=document.createElement("span");r.className="res";r.textContent=LBL[g.result];r.style.background=COL[g.result];
+    const mid=document.createElement("div");mid.className="sum-main";
+    const b=document.createElement("b");b.textContent=g.rMe+" – "+g.rEn+(Number.isFinite(g.k)?"  ·  "+g.k+"/"+(g.d??"–")+"/"+(g.a??"–"):"");
+    const sp=document.createElement("span");sp.textContent=[g.agent,g.map].filter(Boolean).join(" · ")||"Sin agente ni mapa";
+    mid.append(b,sp);
+    const dt=document.createElement("span");dt.className="sum-date";dt.textContent=new Date(g.at).toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+    s.append(r,mid,dt);det.appendChild(s);
+    const body=document.createElement("div");body.className="body";
+    [["g","Bien",g.good],["b","Mal",g.bad],["o","Notas",g.other]].forEach(([c,h,txt])=>{if(!txt)return;const d=document.createElement("div");d.className=c;const hh=document.createElement("h3");hh.textContent=h;const p=document.createElement("p");p.textContent=txt;d.append(hh,p);body.appendChild(d)});
+    if(!g.good&&!g.bad&&!g.other){const p=document.createElement("p");p.className="empty";p.textContent="Sin notas en esta partida.";body.appendChild(p)}
+    const del=document.createElement("button");del.className="del";del.textContent="Borrar partida";
+    del.onclick=()=>{if(!del.classList.contains("confirm")){del.classList.add("confirm");del.textContent="¿Seguro? Pulsa otra vez";setTimeout(()=>{del.classList.remove("confirm");del.textContent="Borrar partida"},3000);return}removeGame(g.id)};
+    const acts=document.createElement("div");acts.className="acts";
+    const sh=document.createElement("button");sh.className="shr";sh.innerHTML=SHARE_ICON+"Compartir";sh.onclick=()=>shareText(gameText(g));
+    acts.append(sh,del);body.appendChild(acts);det.appendChild(body);list.appendChild(det);
+  });
+}
+document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.f;document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));renderList()}));
+
+/* Steppers */
+document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{
+  const id=b.dataset.s,cur=num(id)??0;$(id).value=Math.max(0,Math.min(99,cur+parseInt(b.dataset.d,10)));updatePreview();
+}));
+function updatePreview(){const r=resultOf(num("rMe")??0,num("rEn")??0);$("preview").textContent=TXT[r];$("save").style.background=COL[r]}
+$("rMe").addEventListener("input",updatePreview);$("rEn").addEventListener("input",updatePreview);
+
+async function addGame(){
+  const rMe=num("rMe")??0,rEn=num("rEn")??0;
+  const g={result:resultOf(rMe,rEn),rMe,rEn,agent:$("agent").value.trim(),map:$("map").value.trim(),good:$("good").value.trim(),bad:$("bad").value.trim(),other:$("other").value.trim(),at:new Date().toISOString()};
+  const k=num("k"),d=num("d"),a=num("a");if(k!==null)g.k=k;if(d!==null)g.d=d;if(a!==null)g.a=a;
+  if(db){try{await db.collection("games").add(g)}catch(e){toast("No se pudo guardar. Inténtalo otra vez.");return}}
+  else{g.id="l"+Date.now();games.push(g);ls("valo-games",games);render()}
+  ["k","d","a","good","bad","other"].forEach(id=>$(id).value="");$("rMe").value=13;$("rEn").value=0;updatePreview();
+  toast(TXT[g.result]+" guardada");go("historial");
+}
+async function removeGame(id){
+  if(db){try{await db.doc("games/"+id).delete()}catch(e){toast("No se pudo borrar. Inténtalo otra vez.")}}
+  else{games=games.filter(g=>g.id!==id);ls("valo-games",games);render()}
+}
+$("save").onclick=addGame;updatePreview();
+
+/* ===== Clips: los vídeos se guardan dentro de la app (IndexedDB) ===== */
+let clips=ls("valo-clips"), pickedFile=null, objUrls=[];
+if(!Array.isArray(clips))clips=[];
+function mb(n){return (n/1048576).toFixed(1).replace(".",",")+" MB"}
+function clipMsg(t,err){const m=$("clipMsg");m.textContent=t;m.hidden=!t;m.classList.toggle("err",!!err)}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("diario-valorant",1);r.onupgradeneeded=()=>r.result.createObjectStore("videos");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function vtx(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("videos",mode);const st=t.objectStore("videos");let out;const rq=fn(st);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const vput=(id,blob)=>vtx("readwrite",st=>st.put(blob,id));
+const vget=id=>vtx("readonly",st=>st.get(id));
+const vdel=id=>vtx("readwrite",st=>st.delete(id));
+
+function pick(f){
+  pickedFile=null;
+  if(!f){$("dropTxt").textContent="De tu galería o tus archivos";return}
+  if(f.type&&!f.type.startsWith("video/")){clipMsg("Ese archivo no es un vídeo.",true);return}
+  pickedFile=f;clipMsg("");
+  $("dropTxt").textContent=f.name+" · "+mb(f.size);
+  if(!$("clipTitle").value)$("clipTitle").value=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,80);
+}
+$("clipFile").addEventListener("change",e=>pick(e.target.files[0]));
+
+$("clipSave").onclick=async()=>{
+  const link=$("clipLink").value.trim();
+  if(!pickedFile&&!link){clipMsg("Elige un vídeo o pega un enlace.",true);return}
+  if(!pickedFile&&!/^https?:\/\/\S+\.\S+/i.test(link)){clipMsg("El enlace tiene que empezar por https://",true);return}
+  const c={id:"c"+Date.now(),title:$("clipTitle").value.trim()||"Clip sin título",agent:$("clipAgent").value.trim(),map:$("clipMap").value.trim(),note:$("clipNote").value.trim(),at:new Date().toISOString()};
+  const btn=$("clipSave");btn.disabled=true;
+  try{
+    if(pickedFile){btn.textContent="Guardando "+mb(pickedFile.size)+"…";await vput(c.id,pickedFile);c.video=true}
+    else c.link=link;
+    clips.push(c);ls("valo-clips",clips);
+    ["clipLink","clipTitle","clipAgent","clipMap","clipNote"].forEach(id=>$(id).value="");
+    $("clipFile").value="";pick(null);clipMsg("");renderClips();toast("Clip guardado");
+  }catch(e){
+    clipMsg(e&&e.name==="QuotaExceededError"?"No queda espacio en el móvil para este vídeo. Libera espacio o pega un enlace.":"No se pudo guardar el clip. Vuelve a intentarlo.",true);
+  }finally{btn.disabled=false;btn.textContent="Guardar clip"}
+};
+
+function renderClips(){
+  objUrls.forEach(u=>URL.revokeObjectURL(u));objUrls=[];
+  const list=$("clipList");list.innerHTML="";
+  if(!clips.length){const p=document.createElement("p");p.className="empty";p.textContent="Aún no hay clips. Elige un vídeo de tu galería con el formulario de arriba.";list.appendChild(p);return}
+  [...clips].sort((a,b)=>(b.at||"").localeCompare(a.at||"")).forEach(c=>{
+    const card=document.createElement("article");card.className="clip";
+    if(c.video){
+      const v=document.createElement("video");v.controls=true;v.preload="metadata";v.playsInline=true;card.appendChild(v);
+      vget(c.id).then(b=>{if(b){const u=URL.createObjectURL(b);objUrls.push(u);v.src=u}else throw 0}).catch(()=>{const p=document.createElement("p");p.className="msg";p.style.padding="16px 12px";p.textContent="Este vídeo ya no está guardado en el móvil.";v.replaceWith(p)});
+    }else if(c.link&&/^https?:\/\//i.test(c.link)){
+      const a=document.createElement("a");a.className="lk";a.href=c.link;a.target="_blank";a.rel="noopener";
+      a.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+      const s=document.createElement("span");s.textContent="Ver clip · "+c.link.replace(/^https?:\/\/(www\.)?/,"");a.appendChild(s);card.appendChild(a);
+    }
+    const m=document.createElement("div");m.className="meta";
+    const b=document.createElement("b");b.textContent=c.title||"Clip";
+    const sm=document.createElement("small");sm.textContent=[c.agent,c.map,c.at?new Date(c.at).toLocaleDateString("es-ES",{day:"numeric",month:"short"}):""].filter(Boolean).join(" · ");
+    m.append(b,sm);
+    if(c.note){const p=document.createElement("p");p.textContent=c.note;m.appendChild(p)}
+    const del=document.createElement("button");del.className="del";del.textContent="Borrar clip";
+    del.onclick=async()=>{
+      if(!del.classList.contains("confirm")){del.classList.add("confirm");del.textContent="¿Seguro? Pulsa otra vez";setTimeout(()=>{del.classList.remove("confirm");del.textContent="Borrar clip"},3000);return}
+      clips=clips.filter(x=>x.id!==c.id);ls("valo-clips",clips);renderClips();
+      if(c.video){try{await vdel(c.id)}catch(e){}}
+    };
+    const acts=document.createElement("div");acts.className="acts";
+    const sh=document.createElement("button");sh.className="shr";sh.innerHTML=SHARE_ICON+"Compartir";sh.onclick=()=>shareClip(c,sh);
+    acts.append(sh,del);m.appendChild(acts);card.appendChild(m);list.appendChild(card);
+  });
+}
+
+show("resumen");
+games=ls("valo-games");
+if(!Array.isArray(games)){
+  games=[
+    {id:"jzv6h0bg92yghyv6i33s",result:"win",rMe:13,rEn:7,k:16,d:9,a:5,agent:"Clove",map:"Bind",good:"buena partida, al principio mal pero he hecho buena partida",bad:"escuchar mas y estar mas concentrado",other:"LOiza,julen son con quien mejor juego",at:"2026-10-27T12:26:38.070Z"},
+    {id:"m3nov-clove-corrode",result:"win",rMe:13,rEn:9,k:29,d:13,a:5,agent:"Clove",map:"Corrode",good:"",bad:"",other:"",at:"2026-11-03T20:30:00.000Z"}
+  ];
+  ls("valo-games",games);
+}
+render();renderClips();
+$("status").textContent="Tus partidas y clips se guardan en este móvil.";
+</script>
+
+</body></html>

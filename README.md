@@ -1,2 +1,16 @@
-# diario-valorant
-Veremos cuantas partidas gano o pierdo.....
+# Diario Valorant
+
+App de Android para apuntar partidas de Valorant y guardar clips.
+
+- `index.html`: la pantalla de la app. La app la baja de aquí (GitHub Pages) cuando hay una versión nueva.
+- `DiarioValorant.apk`: la app para instalar.
+
+## Cómo sacar una versión nueva
+
+1. Cambia `index.html` y sube el número en `<meta name="app-version" content="N">`
+   y en `var CUR=N` del actualizador (los dos iguales, y mayores que el anterior).
+2. No quites el comentario `<!-- diario-valorant-app -->` ni el script del actualizador:
+   sin ellos la app ignora la versión nueva.
+3. Sube los cambios. Al abrir la app con internet sale «Hay una versión nueva» → Actualizar.
+
+Las partidas y los clips se guardan en el móvil y no se tocan al actualizar.
