@@ -16,3 +16,10 @@ App de Android para apuntar partidas de Valorant y guardar clips.
 3. Sube los cambios. Al abrir la app con internet sale «Hay una versión nueva» → Actualizar.
 
 Las partidas y los clips se guardan en el móvil y no se tocan al actualizar.
+
+## Expediente Discord
+
+Otra app en la carpeta `discord/`: quién la lía más en el Discord (Izan y Julen), apuntar incidentes e historial.
+
+- `discord/index.html`: su pantalla. La app se actualiza desde aquí (mismo sistema: subir `app-version` y `CUR`, y no quitar `<!-- expediente-discord-app -->`).
+- `discord/ExpedienteDiscord.apk`: la app para instalar.
