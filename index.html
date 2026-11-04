@@ -2,12 +2,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diario de Valorant</title>
 <!-- diario-valorant-app -->
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <script>
 /* Actualizador: busca una versión nueva en GitHub Pages y la guarda en el móvil.
    La app sigue en el mismo origen, así que partidas y clips no se tocan. */
 (function(){
-  var CUR=6, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
+  var CUR=7, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
   if(!window.Android||!window.Android.saveUpdate)return;
   setTimeout(function(){
     fetch(SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(t){
@@ -72,6 +72,39 @@ h2{font:700 13px var(--display);letter-spacing:.16em;text-transform:uppercase;ma
 .kpi b{font:700 20px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi span{font-size:12px;opacity:.7}
 .streak{display:flex;gap:4px;flex-wrap:wrap}
+/* Panel de jugador */
+.player{position:relative;gap:16px;background:
+  linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,transparent) 0,transparent 45%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),var(--hud)}
+.player::after{content:"";position:absolute;top:10px;right:10px;width:22px;height:22px;border-top:2px solid var(--accent);border-right:2px solid var(--accent);opacity:.8}
+.pl-top{display:flex;gap:14px;align-items:center;min-width:0}
+.avatar{flex:none;position:relative;width:88px;height:88px;cursor:pointer;background:rgba(255,255,255,.06);border:2px solid var(--accent);
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));display:grid;place-items:center;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.av-empty{display:grid;justify-items:center;gap:4px;font:600 10px var(--display);letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.av-empty svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8}
+.pl-id{display:grid;gap:5px;min-width:0}
+.pl-name{font:700 30px/1 var(--display);letter-spacing:.06em}
+.rank{display:flex;align-items:center;gap:8px;min-width:0}
+.rank-btn{border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);background:none;color:var(--hudfg);font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rank input{background:rgba(255,255,255,.08);color:var(--hudfg);border:1px solid var(--accent);border-radius:6px;padding:6px 8px;font:600 14px var(--body);min-width:0;width:100%}
+.rank-ok{border:0;background:var(--accent);color:var(--onfill);font:700 12px var(--display);padding:7px 10px;border-radius:6px;cursor:pointer}
+.pl-mid{display:flex;gap:16px;align-items:center}
+.ring{flex:none;position:relative;width:104px;height:104px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.ring-bg{stroke:rgba(255,255,255,.1)}
+.ring-fg{stroke:var(--win);stroke-linecap:butt;transition:stroke-dasharray .6s ease}
+.ring-txt{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring-txt b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.ring-txt span{font-size:10px;opacity:.7;letter-spacing:.12em;text-transform:uppercase}
+.pl-rec{display:grid;gap:4px;min-width:0}
+.pl-rec .record{font-size:clamp(40px,12vw,56px)}
+.now{font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.now.w{color:var(--win);opacity:1} .now.l{color:var(--loss);opacity:1}
+@media (prefers-reduced-motion:reduce){.ring-fg{transition:none}}
 .streak i{width:22px;height:22px;display:grid;place-items:center;font:700 11px var(--display);font-style:normal;color:var(--onfill)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
 .bars{display:grid;gap:9px}
@@ -187,21 +220,44 @@ button:focus-visible,summary:focus-visible,.chip:focus-visible{outline:3px solid
 </style>
 </head><body>
 <header class="appbar">
-  <div><div class="who">Niliki</div><h1>Diario Valorant</h1></div>
+  <div><div class="who">Niliki</div><h1>Panel de jugador</h1></div>
   <div class="mini" aria-label="Victorias y derrotas"><span class="w" id="mW">0</span> – <span class="l" id="mL">0</span></div>
 </header>
 
 <main>
   <!-- RESUMEN -->
   <section class="screen" id="s-resumen">
-    <div class="hud">
-      <div class="top"><span class="tag">Balance</span><span class="tag" id="total">0 partidas</span></div>
-      <div class="record"><span class="w" id="wins">0</span><span class="sep">–</span><span class="l" id="losses">0</span></div>
+    <div class="hud player">
+      <div class="pl-top">
+        <label class="avatar" for="avatarFile" title="Cambiar foto">
+          <img id="avatarImg" alt="" hidden>
+          <span class="av-empty" id="avatarEmpty"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Poner foto</span>
+          <input id="avatarFile" type="file" accept="image/*">
+        </label>
+        <div class="pl-id">
+          <span class="tag">Jugador</span>
+          <b class="pl-name">NILIKI</b>
+          <div class="rank" id="rankView"><span class="tag">Rango</span><button type="button" class="rank-btn" id="rankBtn">Añadir rango</button></div>
+          <div class="rank" id="rankEdit" hidden><input id="rankInput" maxlength="24" placeholder="Plata 2, Oro 1…" autocomplete="off"><button type="button" class="rank-ok" id="rankOk">OK</button></div>
+          <span class="tag" id="total">0 partidas</span>
+        </div>
+      </div>
+      <div class="pl-mid">
+        <div class="ring" aria-label="Winrate">
+          <svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="34"/><circle class="ring-fg" id="ringFg" cx="40" cy="40" r="34" pathLength="100" stroke-dasharray="0 100"/></svg>
+          <div class="ring-txt"><b id="wr">—</b><span>Winrate</span></div>
+        </div>
+        <div class="pl-rec">
+          <span class="tag">Victorias – Derrotas</span>
+          <div class="record"><span class="w" id="wins">0</span><span class="sep">–</span><span class="l" id="losses">0</span></div>
+          <div class="now" id="streakNow">Sin racha</div>
+        </div>
+      </div>
       <div class="kpis">
-        <div class="kpi"><b id="wr">—</b><span>Winrate</span></div>
         <div class="kpi"><b id="kd">—</b><span>K/D medio</span></div>
-        <div class="kpi"><b id="topAgent">—</b><span>Agente más jugado</span></div>
+        <div class="kpi"><b id="topAgent">—</b><span>Agente main</span></div>
         <div class="kpi"><b id="topMap">—</b><span>Mejor mapa</span></div>
+        <div class="kpi"><b id="bestMate">—</b><span>Mejor compañero</span></div>
       </div>
     </div>
     <div class="card"><h2>Últimas partidas</h2><div class="streak" id="streak"></div></div>
@@ -359,6 +415,40 @@ document.addEventListener("app-update",showUpdate);
 if(window.__updateReady)showUpdate();
 $("updBtn").onclick=()=>location.reload();
 const MATES=["Loiza","Julen","Luciana","Maiki"];
+function renderHud(){
+  const t=games.length,w=games.filter(g=>g.result==="win").length;
+  const pct=t?Math.round(w/t*100):0;
+  $("ringFg").setAttribute("stroke-dasharray",pct+" 100");
+  $("ringFg").style.stroke=t&&pct<50?"var(--loss)":"var(--win)";
+  const s=[...games].sort((a,b)=>b.at.localeCompare(a.at));
+  const el=$("streakNow");el.className="now";
+  if(!s.length||s[0].result==="draw"){el.textContent=s.length?"Último: empate":"Sin partidas aún"}
+  else{let n=0;for(const g of s){if(g.result===s[0].result)n++;else break}
+    el.textContent=(s[0].result==="win"?"🔥 Racha de ":"Racha de ")+n+(s[0].result==="win"?(n===1?" victoria":" victorias"):(n===1?" derrota":" derrotas"));
+    el.classList.add(s[0].result==="win"?"w":"l")}
+  const m={};games.forEach(g=>{(Array.isArray(g.with)?g.with:[]).forEach(x=>{if(x==="Solo")return;m[x]=m[x]||{w:0,t:0};m[x].t++;if(g.result==="win")m[x].w++})});
+  let best=null;for(const k in m){if(!best||m[k].w/m[k].t>m[best].w/m[best].t||(m[k].w/m[k].t===m[best].w/m[best].t&&m[k].t>m[best].t))best=k}
+  $("bestMate").textContent=best?best+" · "+Math.round(m[best].w/m[best].t*100)+"%":"—";
+}
+/* Rango (lo escribe el jugador) */
+function showRank(){const r=ls("valo-rank");$("rankBtn").textContent=r||"Añadir rango";$("rankView").hidden=false;$("rankEdit").hidden=true}
+$("rankBtn").onclick=()=>{$("rankInput").value=ls("valo-rank")||"";$("rankView").hidden=true;$("rankEdit").hidden=false;$("rankInput").focus()};
+function saveRank(){ls("valo-rank",$("rankInput").value.trim().slice(0,24));showRank()}
+$("rankOk").onclick=saveRank;
+$("rankInput").addEventListener("keydown",e=>{if(e.key==="Enter")saveRank();if(e.key==="Escape")showRank()});
+/* Foto del jugador (se guarda en el móvil) */
+let avatarUrl=null;
+function showAvatar(blob){
+  if(avatarUrl)URL.revokeObjectURL(avatarUrl);avatarUrl=null;
+  if(blob){avatarUrl=URL.createObjectURL(blob);$("avatarImg").src=avatarUrl;$("avatarImg").hidden=false;$("avatarEmpty").hidden=true}
+  else{$("avatarImg").hidden=true;$("avatarEmpty").hidden=false}
+}
+$("avatarFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(f.type&&!f.type.startsWith("image/")){toast("Eso no es una foto.");return}
+  try{await vput("avatar",f);showAvatar(f);toast("Foto puesta")}catch(err){toast("No se pudo guardar la foto.")}
+  e.target.value="";
+});
 let withSel=[];
 function renderWith(){
   const el=$("withChips");el.innerHTML="";
@@ -554,8 +644,10 @@ if(!Array.isArray(games)){
   ];
   ls("valo-games",games);
 }
-render();renderClips();renderWith();
-$("status").textContent="Tus partidas y clips se guardan en este móvil.";
+const _render=render;render=function(){_render();renderHud()};
+render();renderClips();renderWith();showRank();
+vget("avatar").then(b=>{if(b)showAvatar(b)}).catch(()=>{});
+$("status").textContent="Tus partidas, clips y foto se guardan en este móvil.";
 </script>
 
 </body></html>
