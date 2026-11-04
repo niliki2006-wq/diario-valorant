@@ -1,5 +1,7 @@
 # Diario Valorant
 
+Veremos cuantas partidas gano o pierdo.....
+
 App de Android para apuntar partidas de Valorant y guardar clips.
 
 - `index.html`: la pantalla de la app. La app la baja de aquí (GitHub Pages) cuando hay una versión nueva.
