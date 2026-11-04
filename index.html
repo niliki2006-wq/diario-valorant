@@ -2,12 +2,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diario de Valorant</title>
 <!-- diario-valorant-app -->
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <script>
 /* Actualizador: busca una versión nueva en GitHub Pages y la guarda en el móvil.
    La app sigue en el mismo origen, así que partidas y clips no se tocan. */
 (function(){
-  var CUR=5, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
+  var CUR=6, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
   if(!window.Android||!window.Android.saveUpdate)return;
   setTimeout(function(){
     fetch(SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(t){
@@ -94,6 +94,8 @@ textarea{min-height:80px;resize:vertical;line-height:1.45}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.with{font-size:13px;color:var(--muted)}
 .score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
 .step{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .step button{height:52px;border:0;background:none;color:var(--fg);font:700 22px var(--display);cursor:pointer}
@@ -229,6 +231,8 @@ button:focus-visible,summary:focus-visible,.chip:focus-visible{outline:3px solid
         <div class="side"><div class="step"><button type="button" data-s="d" data-d="-1" aria-label="Restar muerte">−</button><input id="d" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Muertes"><button type="button" data-s="d" data-d="1" aria-label="Sumar muerte">+</button></div><small>MUERTES</small></div>
         <div class="side"><div class="step"><button type="button" data-s="a" data-d="-1" aria-label="Restar asistencia">−</button><input id="a" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Asistencias"><button type="button" data-s="a" data-d="1" aria-label="Sumar asistencia">+</button></div><small>ASIST.</small></div>
       </div></div>
+    <div class="field"><span class="lbl" id="withLbl">Con quién he jugado</span>
+      <div class="chips wrap" id="withChips" role="group" aria-labelledby="withLbl"></div></div>
     <div class="field good"><label for="good">Qué he hecho bien</label><textarea id="good" placeholder="Buenas rotaciones, clutch en la ronda 18…"></textarea></div>
     <div class="field bad"><label for="bad">Qué he hecho mal</label><textarea id="bad" placeholder="Peekeo solo sin utilidad, olvido comprar escudo…"></textarea></div>
     <div class="field"><label for="other">Otras notas</label><textarea id="other" placeholder="Con quién jugué, qué practicar la próxima vez…"></textarea></div>
@@ -325,6 +329,7 @@ function gameText(g){
   if(g.good)L.push("✅ Bien: "+g.good);
   if(g.bad)L.push("❌ Mal: "+g.bad);
   if(g.other)L.push("📝 "+g.other);
+  if(withText(g))L.push("👥 "+withText(g));
   L.push("— Diario Valorant");
   return L.join("\n");
 }
@@ -353,6 +358,22 @@ function showUpdate(){$("updTxt").textContent="Hay una versión nueva del diario
 document.addEventListener("app-update",showUpdate);
 if(window.__updateReady)showUpdate();
 $("updBtn").onclick=()=>location.reload();
+const MATES=["Loiza","Julen","Luciana","Maiki"];
+let withSel=[];
+function renderWith(){
+  const el=$("withChips");el.innerHTML="";
+  [...MATES,"Solo"].forEach(n=>{
+    const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=n;
+    b.setAttribute("aria-pressed",withSel.includes(n)?"true":"false");
+    b.onclick=()=>{
+      if(n==="Solo")withSel=withSel.includes("Solo")?[]:["Solo"];
+      else{withSel=withSel.filter(x=>x!=="Solo");withSel=withSel.includes(n)?withSel.filter(x=>x!==n):[...withSel,n]}
+      renderWith();
+    };
+    el.appendChild(b);
+  });
+}
+function withText(g){if(!Array.isArray(g.with)||!g.with.length)return "";return g.with.includes("Solo")?"Solo":"Con "+g.with.join(", ")}
 function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
 
 /* Barras */
@@ -417,7 +438,7 @@ function renderList(){
     const r=document.createElement("span");r.className="res";r.textContent=LBL[g.result];r.style.background=COL[g.result];
     const mid=document.createElement("div");mid.className="sum-main";
     const b=document.createElement("b");b.textContent=g.rMe+" – "+g.rEn+(Number.isFinite(g.k)?"  ·  "+g.k+"/"+(g.d??"–")+"/"+(g.a??"–"):"");
-    const sp=document.createElement("span");sp.textContent=[g.agent,g.map].filter(Boolean).join(" · ")||"Sin agente ni mapa";
+    const sp=document.createElement("span");sp.textContent=[g.agent,g.map,withText(g)].filter(Boolean).join(" · ")||"Sin agente ni mapa";
     mid.append(b,sp);
     const dt=document.createElement("span");dt.className="sum-date";dt.textContent=new Date(g.at).toLocaleDateString("es-ES",{day:"numeric",month:"short"});
     s.append(r,mid,dt);det.appendChild(s);
@@ -442,11 +463,11 @@ $("rMe").addEventListener("input",updatePreview);$("rEn").addEventListener("inpu
 
 async function addGame(){
   const rMe=num("rMe")??0,rEn=num("rEn")??0;
-  const g={result:resultOf(rMe,rEn),rMe,rEn,agent:$("agent").value.trim(),map:$("map").value.trim(),good:$("good").value.trim(),bad:$("bad").value.trim(),other:$("other").value.trim(),at:new Date().toISOString()};
+  const g={result:resultOf(rMe,rEn),rMe,rEn,agent:$("agent").value.trim(),map:$("map").value.trim(),good:$("good").value.trim(),bad:$("bad").value.trim(),other:$("other").value.trim(),with:[...withSel],at:new Date().toISOString()};
   const k=num("k"),d=num("d"),a=num("a");if(k!==null)g.k=k;if(d!==null)g.d=d;if(a!==null)g.a=a;
   if(db){try{await db.collection("games").add(g)}catch(e){toast("No se pudo guardar. Inténtalo otra vez.");return}}
   else{g.id="l"+Date.now();games.push(g);ls("valo-games",games);render()}
-  ["k","d","a","good","bad","other"].forEach(id=>$(id).value="");$("rMe").value=13;$("rEn").value=0;updatePreview();
+  ["k","d","a","good","bad","other"].forEach(id=>$(id).value="");withSel=[];renderWith();$("rMe").value=13;$("rEn").value=0;updatePreview();
   toast(TXT[g.result]+" guardada");go("historial");
 }
 async function removeGame(id){
@@ -533,7 +554,7 @@ if(!Array.isArray(games)){
   ];
   ls("valo-games",games);
 }
-render();renderClips();
+render();renderClips();renderWith();
 $("status").textContent="Tus partidas y clips se guardan en este móvil.";
 </script>
 
