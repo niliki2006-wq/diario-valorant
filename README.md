@@ -23,3 +23,10 @@ Otra app en la carpeta `discord/`: quién la lía más en el Discord (Izan y Jul
 
 - `discord/index.html`: su pantalla. La app se actualiza desde aquí (mismo sistema: subir `app-version` y `CUR`, y no quitar `<!-- expediente-discord-app -->`).
 - `discord/ExpedienteDiscord.apk`: la app para instalar.
+
+## Mis Juegos
+
+App en la carpeta `juegos/`: sala recreativa con los 5 juegos (Escuadrón Estelar, Capibara Saltarín, Mina de Gemas, Secuencia de Memoria y Mates de Primaria).
+
+- `juegos/index.html`: su pantalla, con los 5 juegos dentro. La app se actualiza desde aquí (mismo sistema: subir `app-version` y `CUR`, y no quitar `<!-- mis-juegos-app -->`).
+- `juegos/MisJuegos.apk`: la app para instalar.
