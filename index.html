@@ -2,12 +2,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diario de Valorant</title>
 <!-- diario-valorant-app -->
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <script>
 /* Actualizador: busca una versión nueva en GitHub Pages y la guarda en el móvil.
    La app sigue en el mismo origen, así que partidas y clips no se tocan. */
 (function(){
-  var CUR=7, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
+  var CUR=8, SRC="https://niliki2006-wq.github.io/diario-valorant/index.html";
   if(!window.Android||!window.Android.saveUpdate)return;
   setTimeout(function(){
     fetch(SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(t){
@@ -103,6 +103,9 @@ h2{font:700 13px var(--display);letter-spacing:.16em;text-transform:uppercase;ma
 .pl-rec{display:grid;gap:4px;min-width:0}
 .pl-rec .record{font-size:clamp(40px,12vw,56px)}
 .now{font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.pts{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+.pts b{font:700 26px var(--display);font-variant-numeric:tabular-nums}
+.pts b.w{color:var(--win)} .pts b.l{color:var(--loss)}
 .now.w{color:var(--win);opacity:1} .now.l{color:var(--loss);opacity:1}
 @media (prefers-reduced-motion:reduce){.ring-fg{transition:none}}
 .streak i{width:22px;height:22px;display:grid;place-items:center;font:700 11px var(--display);font-style:normal;color:var(--onfill)}
@@ -251,6 +254,7 @@ button:focus-visible,summary:focus-visible,.chip:focus-visible{outline:3px solid
           <span class="tag">Victorias – Derrotas</span>
           <div class="record"><span class="w" id="wins">0</span><span class="sep">–</span><span class="l" id="losses">0</span></div>
           <div class="now" id="streakNow">Sin racha</div>
+          <div class="pts"><span class="tag">Puntos</span><b id="pts">0</b></div>
         </div>
       </div>
       <div class="kpis">
@@ -426,6 +430,9 @@ function renderHud(){
   else{let n=0;for(const g of s){if(g.result===s[0].result)n++;else break}
     el.textContent=(s[0].result==="win"?"🔥 Racha de ":"Racha de ")+n+(s[0].result==="win"?(n===1?" victoria":" victorias"):(n===1?" derrota":" derrotas"));
     el.classList.add(s[0].result==="win"?"w":"l")}
+  /* Puntos: victoria +1, derrota −1, empate 0 (puede bajar de 0) */
+  const P=games.reduce((a,g)=>a+(g.result==="win"?1:g.result==="loss"?-1:0),0);
+  const pe=$("pts");pe.textContent=(P>0?"+":P<0?"−":"")+Math.abs(P);pe.className=P>0?"w":P<0?"l":"";
   const m={};games.forEach(g=>{(Array.isArray(g.with)?g.with:[]).forEach(x=>{if(x==="Solo")return;m[x]=m[x]||{w:0,t:0};m[x].t++;if(g.result==="win")m[x].w++})});
   let best=null;for(const k in m){if(!best||m[k].w/m[k].t>m[best].w/m[best].t||(m[k].w/m[k].t===m[best].w/m[best].t&&m[k].t>m[best].t))best=k}
   $("bestMate").textContent=best?best+" · "+Math.round(m[best].w/m[best].t*100)+"%":"—";
