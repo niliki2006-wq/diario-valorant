@@ -26,7 +26,7 @@ Otra app en la carpeta `discord/`: quién la lía más en el Discord (Izan y Jul
 
 ## Mis Juegos
 
-App en la carpeta `juegos/`: sala recreativa con los 5 juegos (Escuadrón Estelar, Capibara Saltarín, Mina de Gemas, Secuencia de Memoria y Mates de Primaria).
+App en la carpeta `juegos/`: sala recreativa con los 6 juegos (Escuadrón Estelar, Capibara Saltarín, Mina de Gemas, Secuencia de Memoria, Mates de Primaria y Zona Zombie).
 
-- `juegos/index.html`: su pantalla, con los 5 juegos dentro. La app se actualiza desde aquí (mismo sistema: subir `app-version` y `CUR`, y no quitar `<!-- mis-juegos-app -->`).
+- `juegos/index.html`: su pantalla, con los 6 juegos dentro. La app se actualiza desde aquí (mismo sistema: subir `app-version` y `CUR`, y no quitar `<!-- mis-juegos-app -->`).
 - `juegos/MisJuegos.apk`: la app para instalar.
