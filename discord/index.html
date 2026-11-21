@@ -3,11 +3,11 @@
 
 <title>Expediente Discord</title>
 <!-- expediente-discord-app -->
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <script>
 /* Actualizador: busca una versión nueva en GitHub Pages y la guarda en el móvil (los incidentes no se tocan) */
 (function(){
-  var CUR=2, SRC="https://niliki2006-wq.github.io/diario-valorant/discord/index.html";
+  var CUR=3, SRC="https://niliki2006-wq.github.io/diario-valorant/discord/index.html";
   if(!window.Android||!window.Android.saveUpdate)return;
   setTimeout(function(){
     fetch(SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(t){
@@ -199,12 +199,12 @@ li:first-child{border-top:0}
 <div class="updbar" id="updbar" hidden><span>Hay una versión nueva del expediente. Tus incidentes se quedan.</span><button id="updBtn">Actualizar</button></div>
 
 <script>
-const TXT={kick:"Echado",mute:"Aislado",move:"Movido",sil:"Silenciado",deaf:"Ensordecido"},COL={kick:"var(--kick)",mute:"var(--mute)",move:"var(--move)",sil:"var(--sil)",deaf:"var(--deaf)"};
+const TXT={adj:"Puntos retirados",kick:"Echado",mute:"Aislado",move:"Movido",sil:"Silenciado",deaf:"Ensordecido"},COL={adj:"var(--muted)",kick:"var(--kick)",mute:"var(--mute)",move:"var(--move)",sil:"var(--sil)",deaf:"var(--deaf)"};
 const PEOPLE=["Izan","Julen"];
 const TIMES=[[1,"60 seg"],[5,"5 min"],[10,"10 min"],[60,"1 hora"],[1440,"1 día"]];
 let items=[],db=null,who="Izan",muteMins=60;
 function ptsMute(mins){if(!mins)return 1;if(mins<=5)return 1;if(mins<=10)return 2;if(mins<=60)return 3;return 5}
-function pts(i){return i.type==="kick"?3:i.type==="mute"?ptsMute(i.mins):1}
+function pts(i){return i.type==="adj"?(i.pts||0):i.type==="kick"?3:i.type==="mute"?ptsMute(i.mins):1}
 function renderTimes(){const box=document.getElementById("tchips");box.innerHTML="";TIMES.forEach(([m,l])=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",String(m===muteMins));b.innerHTML="";b.append(l);const sm=document.createElement("small");sm.textContent=ptsMute(m)+(ptsMute(m)===1?" punto":" puntos");b.append(sm);b.onclick=()=>{muteMins=m;renderTimes()};box.appendChild(b)})}
 try{const w=localStorage.getItem("sergi-who");if(PEOPLE.includes(w))who=w}catch(e){}
 const whoOf=i=>i.who||"Sergi";
@@ -216,8 +216,10 @@ function fmt(min){if(!min)return "";const d=Math.floor(min/1440),h=Math.floor(mi
 async function serve(id){if(db){try{await db.doc("incidents/"+id).update({served:true})}catch(e){$("status").textContent="No se pudo guardar. Inténtalo otra vez."}}else{items=items.map(i=>i.id===id?{...i,served:true}:i);ls("sergi",items);render()}}
 function dayStart(d){const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()}
 function render(){
+  const inc=items.filter(i=>i.type!=="adj");
   const sorted=[...items].sort((a,b)=>b.at.localeCompare(a.at));
-  const t=items.length,k=items.filter(i=>i.type==="kick").length,m=items.filter(i=>i.type==="mute").length,mv=items.filter(i=>i.type==="move").length;
+  const sortedInc=sorted.filter(i=>i.type!=="adj");
+  const t=inc.length,k=items.filter(i=>i.type==="kick").length,m=items.filter(i=>i.type==="mute").length,mv=items.filter(i=>i.type==="move").length;
   const P=items.reduce((a,i)=>a+pts(i),0);$("total").textContent=P;$("totalInc").textContent=t+(t===1?" incidente":" incidentes");$("kicks").textContent=k;$("mutes").textContent=m;$("moves").textContent=mv;$("sils").textContent=items.filter(i=>i.type==="sil").length;$("deafs").textContent=items.filter(i=>i.type==="deaf").length;
   const sum=l=>l.reduce((a,i)=>a+pts(i),0);
   const rk=$("rank");rk.innerHTML="";const max=Math.max(1,...PEOPLE.map(p=>sum(items.filter(i=>whoOf(i)===p))));
@@ -235,21 +237,21 @@ function render(){
     const sp=document.createElement("span");sp.textContent=whoOf(i)+" tiene que estar aislado "+(fmt(i.mins||0)||"el mismo tiempo")+" · desde el "+new Date(i.at).toLocaleDateString("es-ES",{day:"numeric",month:"short"});
     const ok=document.createElement("button");ok.className="ok";ok.textContent="Cumplido";ok.onclick=()=>serve(i.id);row.append(b,sp,ok);db2.appendChild(row)});
   const today=dayStart(Date.now());
-  const days=t?Math.round((today-dayStart(sorted[0].at))/DAY):0;
+  const days=t?Math.round((today-dayStart(sortedInc[0].at))/DAY):0;
   $("days").textContent=days;$("daysLabel").textContent=(days===1?"día":"días")+" sin que nadie la líe";
-  let rec=0;const asc=[...sorted].reverse();
+  let rec=0;const asc=[...sortedInc].reverse();
   for(let i=1;i<asc.length;i++)rec=Math.max(rec,Math.round((dayStart(asc[i].at)-dayStart(asc[i-1].at))/DAY));
   rec=Math.max(rec,days);
   $("record").textContent=t?"Récord: "+rec+(rec===1?" día":" días")+" de paz":"Récord: aún sin incidentes";
-  const wk=items.filter(i=>Date.now()-new Date(i.at).getTime()<7*DAY).length;
+  const wk=inc.filter(i=>Date.now()-new Date(i.at).getTime()<7*DAY).length;
   $("week").textContent=wk+(wk===1?" incidente":" incidentes")+" esta semana";
   const ul=$("list");ul.innerHTML="";
-  if(!t){ul.innerHTML='<li class="empty" style="display:block">De momento todos se portan bien. Cuando alguien te eche, te aísle, te mueva, te silencie o te ensordezca, elige quién ha sido y pulsa el botón que toque.</li>';return}
+  if(!sorted.length){ul.innerHTML='<li class="empty" style="display:block">De momento todos se portan bien. Cuando alguien te eche, te aísle, te mueva, te silencie o te ensordezca, elige quién ha sido y pulsa el botón que toque.</li>';return}
   sorted.forEach(i=>{
     const li=document.createElement("li");
     const c=document.createElement("span");c.className="chip";c.textContent=TXT[i.type]||i.type;c.style.background=COL[i.type]||"var(--muted)";
     const w=document.createElement("span");w.className="why"+(i.why?"":" none");w.textContent=whoOf(i)+" · "+(i.why||"Sin motivo")+(i.type==="mute"&&i.mins?" · "+fmt(i.mins)+(i.served?" · cumplido ✓":""):"");
-    const pt=document.createElement("span");pt.className="pts";pt.textContent="+"+pts(i);
+    const pt=document.createElement("span");pt.className="pts";pt.textContent=(pts(i)>0?"+":"")+pts(i);
     const d=new Date(i.at);const when=document.createElement("span");when.className="when";
     when.textContent=d.toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" · "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
     const del=document.createElement("button");del.className="del";del.textContent="Borrar";del.setAttribute("aria-label","Borrar incidente");
@@ -300,6 +302,7 @@ $("updBtn").onclick=()=>location.reload();
 renderWho();renderTimes();
 items=ls("sergi");
 if(!Array.isArray(items)){items=[{"id":"1qrsrbnbavqkao0w89xq","type":"move","who":"Izan","why":"","at":"2026-10-28T20:00:44.443Z"},{"id":"drg7fbzrlxxqafxyutcn","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:10.008Z"},{"id":"0mif029p85ehsmiey1nc","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:10.537Z"},{"id":"ij294ucpnuxv497xcjbv","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:11.307Z"},{"id":"x3wla8y7cxxais2aos6i","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:11.845Z"},{"id":"g02zpg79xxd23nq4biac","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:12.525Z"},{"id":"jfp0wxtm72u3e12ou1e2","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:13.247Z"},{"id":"49dhaen0gjif5cu0gxjb","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:14.085Z"},{"id":"4a48ayagfcs9i4d1fk7p","type":"move","who":"Izan","why":"","at":"2026-10-28T20:01:14.353Z"},{"id":"ga4rgltfzb0p5cgnels0","type":"kick","who":"Izan","why":"","at":"2026-10-28T20:01:15.553Z"},{"id":"38yirswhfai3s3gix3wq","type":"move","who":"Julen","why":"","at":"2026-10-28T20:05:57.757Z"},{"id":"95kzgcckfgbw0ys0febb","type":"move","who":"Julen","why":"","at":"2026-10-28T20:05:58.157Z"},{"id":"lg69tx5ax7hpnbqfdf46","type":"move","who":"Julen","why":"","at":"2026-10-28T20:05:58.612Z"},{"id":"ukjc6bm3x93bik09yyut","type":"move","who":"Julen","why":"","at":"2026-10-28T20:05:58.988Z"},{"id":"py397erj2yqyuegjtlw1","type":"move","who":"Julen","why":"","at":"2026-10-28T20:05:59.437Z"},{"id":"iwvly8jusyamo9kcxei5","type":"move","who":"Izan","why":"","at":"2026-10-28T20:20:09.993Z"},{"id":"rdvj9jwsgqei17kdscv7","type":"move","who":"Julen","why":"","at":"2026-10-28T20:20:12.428Z"},{"id":"21kdr2c5qsth20ks1kv3","type":"kick","who":"Julen","why":"","at":"2026-10-28T20:34:06.791Z"},{"id":"qlnegcgwqbp75ha670xx","type":"deaf","who":"Julen","why":"","at":"2026-10-28T20:35:44.112Z"},{"id":"afqlzsqj68ywsv4ixos5","type":"kick","who":"Julen","why":"","at":"2026-10-28T20:36:03.262Z"},{"id":"okjswckhgd1fqqy1fp6y","type":"mute","who":"Julen","why":"","at":"2026-10-28T20:38:49.631Z","mins":1,"served":false},{"id":"h6vsqof88zb1j3ihmlu2","type":"kick","who":"Julen","why":"","at":"2026-10-31T23:45:09.663Z"},{"id":"fl64n9xvhtdqwyzir8is","type":"move","who":"Izan","why":"","at":"2026-11-01T14:46:58.310Z"},{"id":"u5ic4krxoavj5azz5mmy","type":"move","who":"Izan","why":"","at":"2026-11-01T14:46:58.753Z"},{"id":"lgxj0ddu31y01a710qam","type":"move","who":"Izan","why":"","at":"2026-11-01T14:46:59.224Z"},{"id":"j2877326jxb1ghw8z82w","type":"move","who":"Izan","why":"","at":"2026-11-01T14:46:59.641Z"},{"id":"krr0wq5o9fkylvm8f93p","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:00.107Z"},{"id":"1tzf2bc10uri05yqa0nv","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:00.553Z"},{"id":"ra488xintwpzbfu1scz1","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:00.999Z"},{"id":"q116tlekytu1l3v504je","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:01.490Z"},{"id":"62kinjefznypo93zlc7i","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:01.929Z"},{"id":"vsdjavrz05b3ywa7akes","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:02.388Z"},{"id":"qtw1ugf1yjdextse6ear","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:02.893Z"},{"id":"sa8saf1nhe8gg6ul03fg","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:04.071Z"},{"id":"mxmapughy01s3i0yv59g","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:04.686Z"},{"id":"khdh66squ4jtf775qkxm","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:05.344Z"},{"id":"dgnqlds7swtmaiz2jwue","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:05.806Z"},{"id":"hvkcbwtcdccavgcdpaeo","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:06.344Z"},{"id":"iz6j1gf9q7ya6nto6bci","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:47.535Z"},{"id":"yjr7h5mh9z8s1hxaei09","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:47.947Z"},{"id":"sg01gp83emv890f9etkr","type":"move","who":"Izan","why":"","at":"2026-11-01T14:47:48.296Z"},{"id":"vx75cj5rd64isub8rxb3","type":"kick","who":"Julen","why":"","at":"2026-11-02T17:28:56.282Z"},{"id":"d2bqomlfrj1hzvx84kpq","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:00.910Z"},{"id":"w3k6rvtldi3kt93qjzx4","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:01.621Z"},{"id":"uzpy8190wpcu2pr51du8","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:02.444Z"},{"id":"crq7sf4knigqe5vewq57","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:03.161Z"},{"id":"ykvlepj02s6n8bzt573n","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:03.925Z"},{"id":"mctmxel3z2995c962kf5","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:04.578Z"},{"id":"ar7z8rbb1xeg4x5fkykh","type":"move","who":"Izan","why":"","at":"2026-11-02T17:29:05.218Z"},{"id":"41w0p6yahhm00rfo9w8u","type":"move","who":"Julen","why":"","at":"2026-11-02T17:30:39.174Z"},{"id":"kebxv0lkp3myrs6y9upl","type":"move","who":"Julen","why":"","at":"2026-11-02T17:30:39.662Z"},{"id":"k2fdj4r0npu84rvlu3y7","type":"move","who":"Julen","why":"","at":"2026-11-02T17:30:40.233Z"},{"id":"xhq0c5rtasmzbbhun8ui","type":"move","who":"Julen","why":"","at":"2026-11-02T17:30:40.719Z"},{"id":"hranil5g2ftb2oi47dan","type":"move","who":"Julen","why":"","at":"2026-11-02T17:30:41.158Z"}];ls("sergi",items)}
+try{if(!localStorage.getItem("sergi-adj-izan-3")){items.push({id:"adj-izan-3",type:"adj",who:"Izan",why:"Le quitamos 3 puntos",pts:-3,at:new Date().toISOString()});ls("sergi",items);localStorage.setItem("sergi-adj-izan-3","1")}}catch(e){}
 render();
 $("status").textContent="Tus incidentes se guardan en este móvil.";
 </script>
